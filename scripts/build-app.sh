@@ -5,6 +5,8 @@
 #   CONFIG=debug bash scripts/build-app.sh
 #   USE_CLT=1 bash scripts/build-app.sh  # принудительно Command Line Tools, даже если установлен Xcode
 #   OPEN=1 bash scripts/build-app.sh     # открыть приложение после сборки
+#   UNIVERSAL=1 bash scripts/build-app.sh  # универсальный бинарник: arm64 + x86_64
+#   VERSION=1.1.0 BUILD_NUMBER=42 bash scripts/build-app.sh  # переопределить версию в Info.plist
 #
 # Требуется: macOS 14+, Command Line Tools со Swift 6 (`xcode-select --install`).
 
@@ -53,15 +55,35 @@ if [[ -d "$PKG/.build" && "$(cat "$MARKER" 2>/dev/null || true)" != "$PKG" ]]; t
     rm -rf "$PKG/.build"
 fi
 
-echo "▸ Сборка ($CONFIG)…"
-xcrun swift build --package-path "$PKG" -c "$CONFIG" --product MarliaDiskAnalyzer
-BIN_DIR="$(xcrun swift build --package-path "$PKG" -c "$CONFIG" --show-bin-path)"
+if [[ "${UNIVERSAL:-0}" == "1" ]]; then
+    # Каждая архитектура собирается в свою папку, затем бинарники склеиваются через lipo.
+    # Так работает и с Command Line Tools, где `--arch arm64 --arch x86_64` недоступен.
+    BIN_DIR=""
+    SLICES=()
+    for ARCH in arm64 x86_64; do
+        echo "▸ Сборка ($CONFIG, $ARCH)…"
+        ARGS=(--package-path "$PKG" -c "$CONFIG" --product MarliaDiskAnalyzer
+              --triple "$ARCH-apple-macosx14.0" --scratch-path "$PKG/.build/$ARCH")
+        xcrun swift build "${ARGS[@]}"
+        ARCH_BIN_DIR="$(xcrun swift build "${ARGS[@]}" --show-bin-path)"
+        SLICES+=("$ARCH_BIN_DIR/MarliaDiskAnalyzer")
+        [[ -z "$BIN_DIR" ]] && BIN_DIR="$ARCH_BIN_DIR"   # ресурсы SwiftPM берём из первой сборки
+    done
+    EXEC_SRC="$OUT/.universal/MarliaDiskAnalyzer"
+    mkdir -p "$(dirname "$EXEC_SRC")"
+    lipo -create "${SLICES[@]}" -output "$EXEC_SRC"
+else
+    echo "▸ Сборка ($CONFIG)…"
+    xcrun swift build --package-path "$PKG" -c "$CONFIG" --product MarliaDiskAnalyzer
+    BIN_DIR="$(xcrun swift build --package-path "$PKG" -c "$CONFIG" --show-bin-path)"
+    EXEC_SRC="$BIN_DIR/MarliaDiskAnalyzer"
+fi
 echo "$PKG" > "$MARKER"
 
 echo "▸ Сборка бандла…"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
-cp "$BIN_DIR/MarliaDiskAnalyzer" "$APP/Contents/MacOS/$EXECUTABLE"
+cp "$EXEC_SRC" "$APP/Contents/MacOS/$EXECUTABLE"
 
 # Иконка приложения (CFBundleIconFile = AppIcon).
 cp "$ROOT/App/AppIcon.icns" "$APP/Contents/Resources/AppIcon.icns"
@@ -76,6 +98,14 @@ sed -e "s/\$(EXECUTABLE_NAME)/$EXECUTABLE/g" \
     "$ROOT/App/Info.plist" > "$APP/Contents/Info.plist"
 printf 'APPL????' > "$APP/Contents/PkgInfo"
 
+# Версия из окружения (например, из тега релиза в CI) вместо значения в App/Info.plist.
+if [[ -n "${VERSION:-}" ]]; then
+    /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $VERSION" "$APP/Contents/Info.plist"
+fi
+if [[ -n "${BUILD_NUMBER:-}" ]]; then
+    /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $BUILD_NUMBER" "$APP/Contents/Info.plist"
+fi
+
 echo "▸ Подпись (ad-hoc, Hardened Runtime)…"
 codesign --force --sign - \
     --options runtime \
@@ -86,6 +116,7 @@ codesign --verify --strict "$APP"
 touch "$APP"
 
 echo "✓ Готово: $APP"
+echo "  Версия: $(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$APP/Contents/Info.plist") ($(/usr/libexec/PlistBuddy -c "Print :CFBundleVersion" "$APP/Contents/Info.plist")), архитектуры: $(lipo -archs "$APP/Contents/MacOS/$EXECUTABLE")"
 echo "  Full Disk Access: Системные настройки → Конфиденциальность и безопасность → Полный доступ к диску → +"
 echo "  (после каждой пересборки ad-hoc подпись меняется — доступ может понадобиться выдать заново)"
 

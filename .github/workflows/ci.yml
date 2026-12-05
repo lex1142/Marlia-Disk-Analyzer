@@ -1,0 +1,49 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["docs/**", "**/*.md"]
+  pull_request:
+    paths-ignore: ["docs/**", "**/*.md"]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    name: Test and build
+    runs-on: macos-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Toolchain
+        run: |
+          xcodebuild -version
+          swift --version
+
+      - name: Test
+        run: swift test --package-path MarliaDiskAnalyzerKit
+
+      - name: Build universal app
+        env:
+          UNIVERSAL: "1"
+          BUILD_NUMBER: ${{ github.run_number }}
+        run: bash scripts/build-app.sh
+
+      - name: Package
+        run: bash scripts/package-release.sh
+
+      - name: Upload build
+        uses: actions/upload-artifact@v4
+        with:
+          name: Marlia-Disk-Analyzer-${{ github.sha }}
+          path: build/release/
+          retention-days: 14
+          if-no-files-found: error
