@@ -539,6 +539,34 @@
   }, { threshold: 0.4 });
   dupObs.observe($("dupes"));
 
+  /* ---------- Latest release: version, size, date ----------
+     The HTML ships a static fallback; this keeps it current after new releases. */
+
+  (async () => {
+    const els = document.querySelectorAll(".js-dl-meta");
+    if (!els.length) return;
+    const KEY = "marlia-release";
+    let rel = null;
+    try { rel = JSON.parse(sessionStorage.getItem(KEY)); } catch (e) {}
+    if (!rel) {
+      try {
+        const res = await fetch("https://api.github.com/repos/lex1142/Marlia-Disk-Analyzer/releases/latest",
+          { headers: { Accept: "application/vnd.github+json" } });
+        if (!res.ok) return;
+        const data = await res.json();
+        const dmg = (data.assets || []).find((a) => a.name.endsWith(".dmg"));
+        if (!data.tag_name || !dmg) return;
+        rel = { tag: data.tag_name, size: dmg.size, date: data.published_at };
+        try { sessionStorage.setItem(KEY, JSON.stringify(rel)); } catch (e) {}
+      } catch (e) { return; }
+    }
+    // v1.0.0 → 1.0, v1.2.3 → 1.2.3
+    const version = rel.tag.replace(/^v/, "").replace(/^(\d+\.\d+)\.0$/, "$1");
+    const size = `${(rel.size / 1e6).toFixed(1)} MB`;
+    const date = new Date(rel.date).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+    els.forEach((el) => (el.textContent = `Version ${version} · ${size} · ${date}`));
+  })();
+
   /* ---------- Copy build commands ---------- */
 
   const copyBtn = $("copyBtn");

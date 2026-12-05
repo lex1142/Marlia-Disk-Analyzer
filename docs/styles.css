@@ -295,9 +295,11 @@ code { font-family: var(--mono); font-size: .88em; }
   margin-top: 36px;
 }
 
+.dl-meta { margin: 14px 0 0; font-size: 13px; color: var(--text-3); font-variant-numeric: tabular-nums; }
+
 .hero-facts {
   display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 26px;
-  margin: 28px 0 0; padding: 0; list-style: none;
+  margin: 22px 0 0; padding: 0; list-style: none;
   font-size: 14px; color: var(--text-3);
 }
 .hero-facts li { display: flex; align-items: center; gap: 8px; }
