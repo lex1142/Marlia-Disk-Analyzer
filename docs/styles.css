@@ -597,7 +597,9 @@ code { font-family: var(--mono); font-size: .88em; }
 }
 .final p { margin: 20px auto 0; color: var(--text-2); font-size: 19px; max-width: 30em; }
 .final .hero-ctas { margin-top: 36px; }
-.final small { display: block; margin-top: 20px; font-size: 13px; color: var(--text-3); }
+.final small { display: block; margin-top: 20px; font-size: 13px; color: var(--text-3); line-height: 1.8; }
+.final .dl-alt { color: var(--text-2); text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 3px; }
+.final .dl-alt:hover { color: var(--text); }
 
 /* ---------- Footer ---------- */
 
