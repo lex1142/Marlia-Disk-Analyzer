@@ -1,0 +1,35 @@
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+
+# Swift Package Manager
+.build/
+.swiftpm/
+Package.resolved
+
+# Build output of scripts/build-app.sh
+/build/
+
+# Xcode (the project is generated from project.yml by XcodeGen)
+*.xcodeproj/
+*.xcworkspace/
+xcuserdata/
+DerivedData/
+*.xcuserstate
+*.xccheckout
+*.moved-aside
+
+# Archives and exported builds
+*.xcarchive
+*.dmg
+*.zip
+*.ipa
+*.dSYM.zip
+*.dSYM
+
+# Editors
+.vscode/
+.idea/
+*.swp

@@ -1,0 +1,49 @@
+# XcodeGen: `brew install xcodegen && xcodegen generate` → MarliaDiskAnalyzer.xcodeproj
+name: MarliaDiskAnalyzer
+options:
+  bundleIdPrefix: com.marlia
+  deploymentTarget:
+    macOS: "14.0"
+  createIntermediateGroups: true
+packages:
+  MarliaDiskAnalyzerKit:
+    path: MarliaDiskAnalyzerKit
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    MACOSX_DEPLOYMENT_TARGET: "14.0"
+    SWIFT_STRICT_CONCURRENCY: complete
+targets:
+  MarliaDiskAnalyzer:
+    type: application
+    platform: macOS
+    sources:
+      - path: App
+        excludes:
+          - "*.plist"
+          - "*.entitlements"
+          - "AppIcon.icns"      # для scripts/build-app.sh; Xcode берёт иконку из Assets.xcassets
+          - "AppIcon-1024.png"  # исходник иконки
+    dependencies:
+      - package: MarliaDiskAnalyzerKit
+        product: MarliaDiskAnalyzerUI
+    settings:
+      base:
+        PRODUCT_NAME: Marlia Disk Analyzer
+        PRODUCT_BUNDLE_IDENTIFIER: com.marlia.diskanalyzer
+        INFOPLIST_FILE: App/Info.plist
+        CODE_SIGN_ENTITLEMENTS: App/MarliaDiskAnalyzer.entitlements
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ENABLE_HARDENED_RUNTIME: YES
+        CODE_SIGN_STYLE: Automatic
+        COMBINE_HIDPI_IMAGES: YES
+schemes:
+  MarliaDiskAnalyzer:
+    build:
+      targets:
+        MarliaDiskAnalyzer: all
+    run:
+      config: Debug
+    test:
+      config: Debug
+      gatherCoverageData: true

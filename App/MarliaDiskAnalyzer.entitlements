@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!--
+	Анализатор диска распространяется вне Mac App Store (Developer ID + нотаризация):
+	в песочнице приложение не может обходить весь диск даже с Full Disk Access.
+	Hardened Runtime включён в настройках сборки.
+	Для варианта под Mac App Store: установите app-sandbox = true — код уже
+	работает через security-scoped bookmarks (BookmarkStore) для выбранных папок.
+	-->
+	<key>com.apple.security.app-sandbox</key>
+	<false/>
+	<key>com.apple.security.files.user-selected.read-write</key>
+	<true/>
+	<key>com.apple.security.files.bookmarks.app-scope</key>
+	<true/>
+</dict>
+</plist>
