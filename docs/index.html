@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Marlia Disk Analyzer — disk space analyzer for macOS</title>
+  <meta name="description" content="A native disk space analyzer for macOS: Sunburst and Treemap disk maps, large files, categories, SHA-256 duplicate finder and safe cleanup to the Trash. Free and open source.">
+  <meta name="theme-color" content="#0c0a1b" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#f5f4fa" media="(prefers-color-scheme: light)">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Marlia Disk Analyzer for macOS">
+  <meta property="og:description" content="Your whole disk on one map. Large files, duplicates and safe cleanup to the Trash.">
+  <meta property="og:image" content="assets/icon-512.png">
+  <meta name="twitter:card" content="summary">
+  <link rel="icon" type="image/png" href="assets/favicon.png">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="demo.css">
+  <script>
+    // Apply a saved theme before first paint to avoid a flash
+    try { const t = localStorage.getItem("marlia-theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
+  </script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<!-- Icon sprite -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-github" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.58 2 12.23c0 4.52 2.87 8.35 6.84 9.7.5.1.68-.22.68-.49l-.01-1.7c-2.78.62-3.37-1.21-3.37-1.21-.46-1.18-1.11-1.5-1.11-1.5-.91-.64.07-.62.07-.62 1 .07 1.53 1.06 1.53 1.06.9 1.57 2.35 1.12 2.92.85.09-.66.35-1.12.63-1.37-2.22-.26-4.56-1.14-4.56-5.07 0-1.12.39-2.04 1.03-2.76-.1-.26-.45-1.3.1-2.71 0 0 .84-.28 2.75 1.05a9.4 9.4 0 0 1 5 0c1.91-1.33 2.75-1.05 2.75-1.05.55 1.41.2 2.45.1 2.71.64.72 1.03 1.64 1.03 2.76 0 3.94-2.34 4.8-4.57 5.06.36.32.68.94.68 1.9l-.01 2.81c0 .27.18.6.69.49A10.1 10.1 0 0 0 22 12.23C22 6.58 17.52 2 12 2Z"/></symbol>
+    <symbol id="i-apple" viewBox="0 0 24 24" fill="currentColor"><path d="M16.37 12.6c-.02-2.25 1.84-3.33 1.92-3.38a4.13 4.13 0 0 0-3.25-1.76c-1.38-.14-2.7.81-3.4.81-.7 0-1.78-.79-2.93-.77a4.33 4.33 0 0 0-3.66 2.22c-1.56 2.71-.4 6.72 1.12 8.92.75 1.07 1.63 2.28 2.79 2.24 1.12-.05 1.54-.73 2.9-.73 1.35 0 1.73.73 2.92.7 1.2-.02 1.97-1.1 2.7-2.17.86-1.24 1.2-2.45 1.23-2.51-.03-.01-2.33-.9-2.34-3.57ZM14.15 6.02c.62-.75 1.03-1.78.92-2.82-.89.04-1.97.6-2.6 1.34-.57.66-1.07 1.71-.94 2.72 1 .08 2-.5 2.62-1.24Z"/></symbol>
+    <symbol id="i-swift" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 3c4 2.5 6.5 7 5 11.5 1.2 1.5 1.5 3 1 4-1-1.3-2.5-1.5-3.5-1-3.5 1.8-8.5.5-11.5-3 2.5 1.5 6 2 8.5.5-3-2-6-5.5-7.5-8 2 1.8 4.5 3.5 6.5 4.5C10 9 8 6.5 7 5c2.5 2.2 5 4 6.5 5 .8-2.5.3-5-.5-7Z"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 5 6v5.5c0 4.3 3 8 7 9.5 4-1.5 7-5.2 7-9.5V6l-7-3Z"/><path d="m9 12 2.2 2.2L15.5 10"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6 6 6M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></symbol>
+    <!-- sidebar / category glyphs -->
+    <symbol id="i-disk" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="7" width="18" height="10" rx="2.5"/><path d="M7 12h3M16.5 12h.01"/></symbol>
+    <symbol id="i-pie" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 9 9h-9V3Z"/><path d="M15 3.5A9 9 0 0 1 20.5 9H15V3.5Z"/></symbol>
+    <symbol id="i-bars" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6h16M4 12h11M4 18h6"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6.5A2.5 2.5 0 0 0 13.5 4h-7A2.5 2.5 0 0 0 4 6.5v7A2.5 2.5 0 0 0 6.5 16H8"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4.5h6V7M6 7l1 13h10l1-13"/></symbol>
+    <symbol id="i-film" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M8 5v14M16 5v14M3 12h18"/></symbol>
+    <symbol id="i-box" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3.5 8 12 4l8.5 4v8L12 20l-8.5-4V8Z"/><path d="m3.5 8 8.5 4 8.5-4M12 12v8"/></symbol>
+    <symbol id="i-hammer" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m14 6-9.5 9.5a2 2 0 0 0 3 3L17 9"/><path d="m12 4 3-1 6 6-1 3-8-8Z"/></symbol>
+    <symbol id="i-photo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m3 16 5-5 4 4 3-3 6 6"/></symbol>
+    <symbol id="i-app" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="4.5"/></symbol>
+    <!-- app window glyphs (SF Symbols-like) -->
+    <symbol id="i-sidebar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="4.5" width="18" height="15" rx="3"/><path d="M9.5 4.5v15M5.5 8h2M5.5 11h2M5.5 14h2"/></symbol>
+    <symbol id="i-sidebar-right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="4.5" width="18" height="15" rx="3"/><path d="M14.5 4.5v15M16.5 8h2M16.5 11h2"/></symbol>
+    <symbol id="i-gauge" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="m12 12 4-4M7 12h1M12 7v1M16.5 12h-1M8.5 8.5l.7.7"/></symbol>
+    <symbol id="i-doc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M6 3.5h8l4.5 4.5v12.5H6z"/><path d="M14 3.5V8h4.5"/><circle cx="6.5" cy="18.5" r="3" fill="currentColor" stroke="none" opacity=".9"/></symbol>
+    <symbol id="i-layers" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="m12 4 9 5-9 5-9-5 9-5Z"/><path d="m3 13 9 5 9-5M3 17l9 5 9-5" opacity=".9"/></symbol>
+    <symbol id="i-sparkles" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M11 3c.6 4 2 5.4 6 6-4 .6-5.4 2-6 6-.6-4-2-5.4-6-6 4-.6 5.4-2 6-6Z"/><path d="M18 14.5c.3 1.8 1 2.5 2.5 2.8-1.5.3-2.2 1-2.5 2.7-.3-1.7-1-2.4-2.5-2.7 1.5-.3 2.2-1 2.5-2.8Z"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M10.3 3h3.4l.5 2.4 1.8.9 2.2-1.2 2.4 2.4-1.2 2.2.8 1.8 2.4.5v3.4l-2.4.5-.8 1.8 1.2 2.2-2.4 2.4-2.2-1.2-1.8.8-.5 2.5h-3.4l-.5-2.5-1.8-.8-2.2 1.2-2.4-2.4 1.2-2.2-.8-1.8L2.5 13.7v-3.4l2.4-.5.8-1.8-1.2-2.2 2.4-2.4 2.2 1.2 1.8-.9z"/><circle cx="12" cy="12" r="3.2"/></symbol>
+    <symbol id="i-folder-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><path d="M3 7.5V18a1.5 1.5 0 0 0 1.5 1.5H13M3 7.5V6A1.5 1.5 0 0 1 4.5 4.5H9l2 2h6.5A1.5 1.5 0 0 1 19 8v3M3 9h16"/><path d="M18 14v6M15 17h6"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12a7 7 0 1 1-2.05-4.95"/><path d="M17.5 3.5v4h-4"/></symbol>
+    <symbol id="i-target" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/></symbol>
+    <symbol id="i-treemap" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3.5" y="3.5" width="17" height="17" rx="3"/><path d="M3.5 9.2h17M3.5 14.8h17M9.2 3.5v17M14.8 3.5v17"/></symbol>
+    <symbol id="i-cluster" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="6" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="12" r="3"/><circle cx="12" cy="18" r="3"/><circle cx="12" cy="12" r="1.2"/></symbol>
+    <symbol id="i-chevron-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-chevron-left" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></symbol>
+    <symbol id="i-drive" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M3 14 5.5 7h13L21 14v3.5a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5V14Zm0 0h18"/><path d="M6.5 16.5h1M9 16.5h1M11.5 16.5h1"/></symbol>
+    <symbol id="i-folder-fill" viewBox="0 0 28 24"><path fill="currentColor" d="M2 5.5A2.5 2.5 0 0 1 4.5 3h6.2l2.5 2.5H23.5A2.5 2.5 0 0 1 26 8v12a2.5 2.5 0 0 1-2.5 2.5h-19A2.5 2.5 0 0 1 2 20V5.5Z"/><path fill="#fff" opacity=".18" d="M2 9h24v1.2H2z"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2 2h8.5A1.5 1.5 0 0 1 21 8.5V17.5A1.5 1.5 0 0 1 19.5 19h-15A1.5 1.5 0 0 1 3 17.5v-11ZM3 10h18"/></symbol>
+    <symbol id="i-clipboard" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><rect x="5" y="5" width="12" height="15" rx="2"/><path d="M9 3.5h4a1 1 0 0 1 1 1V6H8V4.5a1 1 0 0 1 1-1ZM9 11h4M9 14h4M19 8v12a2 2 0 0 1-2 2H8"/></symbol>
+  </defs>
+</svg>
+
+<header class="nav" id="nav">
+  <div class="wrap nav-inner">
+    <a class="brand" href="#top" aria-label="Marlia Disk Analyzer — back to top">
+      <img src="assets/favicon.png" alt="" width="30" height="30">
+      <span>Marlia Disk Analyzer</span>
+    </a>
+    <nav class="nav-links" aria-label="Sections">
+      <a href="#views">Features</a>
+      <a href="#duplicates">Duplicates</a>
+      <a href="#safety">Safety</a>
+      <a href="#specs">Under the hood</a>
+      <a href="#faq">FAQ</a>
+    </nav>
+    <div class="nav-actions">
+      <button class="theme-toggle" id="themeToggle" type="button" aria-label="Toggle theme">
+        <svg class="sun"><use href="#i-sun"/></svg>
+        <svg class="moon"><use href="#i-moon"/></svg>
+      </button>
+      <a class="btn btn-primary btn-sm" href="https://github.com/lex1142/Marlia-Disk-Analyzer/releases/latest">Download</a>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+
+  <!-- ============ HERO ============ -->
+  <section class="hero" id="top">
+    <div class="wrap">
+      <img class="hero-icon" src="assets/icon-512.png" alt="Marlia Disk Analyzer icon" width="88" height="88">
+      <h1>Your whole disk on one map.</h1>
+      <p class="hero-lede">
+        Marlia Disk Analyzer is a native disk space analyzer for&nbsp;macOS. It scans millions of files in&nbsp;seconds, shows what’s taking up space, finds duplicates, and removes only what you’ve reviewed — to&nbsp;the&nbsp;Trash.
+      </p>
+      <div class="hero-ctas">
+        <a class="btn btn-primary" href="https://github.com/lex1142/Marlia-Disk-Analyzer/releases/latest">
+          <svg><use href="#i-apple"/></svg>Download for Mac
+        </a>
+        <a class="btn btn-ghost" href="https://github.com/lex1142/Marlia-Disk-Analyzer">
+          <svg><use href="#i-github"/></svg>Source code
+        </a>
+      </div>
+      <ul class="hero-facts">
+        <li><svg><use href="#i-check"/></svg>Free, MIT license</li>
+        <li><svg><use href="#i-swift"/></svg>Swift 6 and SwiftUI</li>
+        <li><svg><use href="#i-apple"/></svg>macOS 14 Sonoma or later</li>
+      </ul>
+
+      <!-- Live demo: mirrors the real app window. Data is illustrative. -->
+      <div class="stage">
+        <div class="window" id="window" role="group" aria-label="Marlia Disk Analyzer interface demo: Disk Map">
+          <aside class="win-sidebar" aria-hidden="true">
+            <div class="side-top">
+              <div class="traffic"><i></i><i></i><i></i></div>
+              <svg><use href="#i-sidebar"/></svg>
+            </div>
+            <div class="side-group">Analyze</div>
+            <div class="side-item"><svg><use href="#i-gauge"/></svg>Overview</div>
+            <div class="side-item is-active"><svg><use href="#i-pie"/></svg>Disk Map</div>
+            <div class="side-item"><svg><use href="#i-doc"/></svg>Large Files</div>
+            <div class="side-item"><svg><use href="#i-layers"/></svg>Categories</div>
+            <div class="side-group">Free Up Space</div>
+            <div class="side-item"><svg><use href="#i-copy"/></svg>Duplicates</div>
+            <div class="side-item"><svg><use href="#i-sparkles"/></svg>Cleanup</div>
+            <div class="side-sep"></div>
+            <div class="side-item"><svg><use href="#i-gear"/></svg>Settings</div>
+            <div class="side-foot"><b>/</b><span class="js-stats">0 bytes · 0 files</span></div>
+          </aside>
+
+          <div class="win-main">
+            <div class="win-toolbar">
+              <span class="win-title">Disk Map</span>
+              <span class="tb opt" aria-hidden="true"><svg><use href="#i-folder-plus"/></svg></span>
+              <button class="tb" type="button" id="rescan" aria-label="Scan again"><svg><use href="#i-refresh"/></svg></button>
+              <button class="tb" type="button" aria-pressed="true" data-view="sunburst" aria-label="Sunburst view"><svg><use href="#i-target"/></svg></button>
+              <button class="tb" type="button" aria-pressed="false" data-view="treemap" aria-label="Treemap view"><svg><use href="#i-treemap"/></svg></button>
+              <span class="tb tb-chev opt" aria-hidden="true"><svg><use href="#i-cluster"/></svg><svg><use href="#i-chevron-down"/></svg></span>
+              <span class="tb-gap"></span>
+              <span class="tb opt" aria-hidden="true"><svg><use href="#i-sidebar-right"/></svg></span>
+            </div>
+            <div class="win-body">
+              <div class="viz-col">
+                <div class="pathbar" id="pathbar">
+                  <svg class="back" aria-hidden="true"><use href="#i-chevron-left"/></svg>
+                  <svg class="drive" aria-hidden="true"><use href="#i-drive"/></svg>
+                  <b>Macintosh HD</b>
+                  <span class="stats" aria-live="polite"><span class="spinner" aria-hidden="true"></span><span class="js-stats">Scanning…</span></span>
+                </div>
+                <div class="viz" id="viz"></div>
+              </div>
+              <aside class="inspector" aria-label="Inspector">
+                <div class="insp-head">
+                  <svg aria-hidden="true"><use href="#i-folder-fill"/></svg>
+                  <div><b id="inName">/</b><span id="inKind">Folder</span></div>
+                </div>
+                <dl class="kv">
+                  <dt>On disk</dt><dd id="inDisk">—</dd>
+                  <dt>Logical size</dt><dd id="inLogical">—</dd>
+                  <dt>Items</dt><dd id="inItems">—</dd>
+                  <dt>Category</dt><dd id="inCat">Other</dd>
+                  <dt>Location</dt><dd id="inLoc">/</dd>
+                </dl>
+                <div class="insp-actions" aria-hidden="true">
+                  <span class="mac-btn"><svg><use href="#i-folder"/></svg>Show in Finder</span>
+                  <span class="mac-btn"><svg><use href="#i-clipboard"/></svg></span>
+                  <span class="mac-btn trash is-disabled" id="inTrash"><svg><use href="#i-trash"/></svg>Move to Trash…</span>
+                </div>
+                <div class="insp-sep"></div>
+                <div class="insp-roots">
+                  <div class="insp-title">Largest in scan root</div>
+                  <ol class="root-list" id="topList"></ol>
+                </div>
+              </aside>
+            </div>
+          </div>
+        </div>
+        <p class="stage-hint">Hover over a segment to inspect it. Switch to Treemap or rescan from the toolbar. Demo data is illustrative.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ VIEWS ============ -->
+  <section class="section" id="views">
+    <div class="wrap">
+      <div class="section-head">
+        <h2>Where did my space go? Four ways to&nbsp;answer.</h2>
+        <p>One scan, several views. Each answers its own question and leads to a concrete action: reveal in Finder, review, move to the Trash.</p>
+      </div>
+
+      <div class="views">
+        <article class="panel p-large">
+          <h3>Large Files</h3>
+          <p>The heaviest files on your disk in one list, filterable by size, type and date.</p>
+          <div class="art">
+            <div class="files" id="files"></div>
+          </div>
+        </article>
+
+        <article class="panel p-cats">
+          <h3>Categories</h3>
+          <p>Video, photos, apps, developer files — see how much each one weighs.</p>
+          <div class="art cats">
+            <div class="stack" id="catStack" aria-hidden="true"></div>
+            <ul class="legend" id="catLegend"></ul>
+          </div>
+        </article>
+
+        <article class="panel p-vol">
+          <h3>Volume overview</h3>
+          <p>Capacity, free and purgeable space, APFS snapshots, and the system data a file walk can’t see.</p>
+          <div class="art">
+            <div class="vol-total"><b>319 GB</b><span>free of 494 GB</span></div>
+            <div class="vol-bar" aria-hidden="true">
+              <span style="width:31.8%;background:var(--accent)"></span>
+              <span style="width:3.6%;background:var(--c-system)"></span>
+              <span style="width:1.4%;background:var(--c-archive)"></span>
+              <span class="free"></span>
+            </div>
+            <div class="vol-legend">
+              <span><i style="background:var(--accent)"></i>Files, 157 GB</span>
+              <span><i style="background:var(--c-system)"></i>Hidden and system, 18 GB</span>
+              <span><i style="background:var(--c-archive)"></i>Purgeable, 7 GB</span>
+            </div>
+          </div>
+        </article>
+
+        <article class="panel p-cache">
+          <h3>Instant reopen</h3>
+          <p>Scan results are saved to a compact binary cache. Your last disk map opens immediately, and you can rescan whenever you like.</p>
+          <div class="art cache-art">
+            <div class="cache-row">
+              <div>Macintosh HD<small>Scanned yesterday at 9:40 PM</small></div>
+              <span class="badge">From cache</span>
+            </div>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ DUPLICATES ============ -->
+  <section class="section" id="duplicates">
+    <div class="wrap">
+      <div class="section-head">
+        <h2>Duplicates you can trust.</h2>
+        <p>File names mean nothing — only contents are compared. Each step filters out candidates, so only a handful of files ever need full hashing.</p>
+      </div>
+
+      <ol class="dupes" id="dupes" style="list-style:none;margin:0;padding:0">
+        <li class="step">
+          <span class="step-n">1</span>
+          <h3>Same size</h3>
+          <p>Files with a unique size are ruled out right away and never even opened.</p>
+          <div class="funnel" data-keep="48" data-total="64" aria-hidden="true"></div>
+        </li>
+        <li class="step">
+          <span class="step-n">2</span>
+          <h3>Re-check</h3>
+          <p>Sizes are verified again, and hard links to the same file are collapsed — they aren’t copies.</p>
+          <div class="funnel" data-keep="34" data-total="64" aria-hidden="true"></div>
+        </li>
+        <li class="step">
+          <span class="step-n">3</span>
+          <h3>Partial SHA-256</h3>
+          <p>A hash of the first and last 16 KB rules out most size-only matches.</p>
+          <div class="funnel" data-keep="18" data-total="64" aria-hidden="true"></div>
+        </li>
+        <li class="step">
+          <span class="step-n">4</span>
+          <h3>Full SHA-256</h3>
+          <p>Streaming hashes with CryptoKit, without evicting other apps’ disk cache.</p>
+          <div class="funnel" data-keep="12" data-total="64" aria-hidden="true"></div>
+        </li>
+        <li class="step">
+          <span class="step-n">5</span>
+          <h3>Byte-by-byte</h3>
+          <p>Optional: a final comparison against the first copy in each group.</p>
+          <div class="funnel" data-keep="12" data-total="64" aria-hidden="true"></div>
+        </li>
+      </ol>
+      <p class="dupes-note">You can’t select every copy in a duplicate group: one always stays put.</p>
+    </div>
+  </section>
+
+  <!-- ============ SAFETY ============ -->
+  <section class="section" id="safety">
+    <div class="wrap safety">
+      <div>
+        <div class="section-head" style="margin-bottom:40px">
+          <h2>Deletes only what you’ve seen.</h2>
+          <p>The safety policy is deny-by-default. A file can be removed only when every one of these conditions holds.</p>
+        </div>
+        <ul class="rules">
+          <li><svg><use href="#i-shield"/></svg><div><b>Only your home folder</b><span>Paths are checked after resolving symlinks, so a link to <code>/System</code> can’t slip past the policy.</span></div></li>
+          <li><svg><use href="#i-shield"/></svg><div><b>Only your files</b><span>Owned by the current user, not protected by SIP, and not flagged as immutable.</span></div></li>
+          <li><svg><use href="#i-shield"/></svg><div><b>Only to the Trash</b><span>Everything can be restored. Only the Trash itself is ever emptied permanently, and only after a separate opt-in.</span></div></li>
+          <li><svg><use href="#i-shield"/></svg><div><b>Only the confirmed list</b><span>A confirmation is valid for 10 minutes. If a file changed after the scan, it’s skipped.</span></div></li>
+        </ul>
+      </div>
+
+      <div>
+        <div class="sheet" aria-label="Example deletion confirmation sheet">
+          <h3>Move 3 items to the Trash?</h3>
+          <p>Review the full path and size of each item.</p>
+          <ul class="sheet-list">
+            <li><span class="chk"><svg><use href="#i-check"/></svg></span><span class="path">~/Library/Developer/Xcode/<b>DerivedData</b></span><span class="sz">4.6 GB</span></li>
+            <li><span class="chk"><svg><use href="#i-check"/></svg></span><span class="path">~/Downloads/<b>macOS-Installer.dmg</b></span><span class="sz">3.8 GB</span></li>
+            <li><span class="chk"><svg><use href="#i-check"/></svg></span><span class="path">~/Movies/Screen Recordings/<b>Screen Recording 2026-11-02.mov</b></span><span class="sz">2.4 GB</span></li>
+            <li class="locked"><svg class="lock"><use href="#i-lock"/></svg><span class="path">~/Library/<b>Keychains</b></span><span class="locked-tag">Protected</span></li>
+          </ul>
+          <div class="sheet-foot">
+            <span class="timer"><svg><use href="#i-clock"/></svg>Confirmation valid for 10 minutes</span>
+            <span class="btn btn-ghost">Cancel</span>
+            <span class="btn btn-primary">Move 10.8 GB to Trash</span>
+          </div>
+        </div>
+        <p class="protected-cap">Never offered for deletion:</p>
+        <ul class="protected">
+          <li>/System</li><li>~/Library/Keychains</li><li>Mail</li><li>Messages</li><li>Photos</li><li>iCloud Drive</li><li>Containers</li><li>Preferences</li><li>~/.ssh</li><li>~/Documents</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ SPECS ============ -->
+  <section class="section" id="specs">
+    <div class="wrap">
+      <div class="section-head">
+        <h2>Accurate, because every byte is counted honestly.</h2>
+        <p>The scanner is built on POSIX calls and designed for millions of files. Here’s what happens under the hood.</p>
+      </div>
+      <dl class="specs">
+        <div class="spec">
+          <dt>Traversal</dt>
+          <dd class="big">Up to 8 parallel threads</dd>
+          <dd>Depth-first with a shared stack, so the queue stays small even across millions of folders. Metadata is read with <code>fstatat</code> without building full paths.</dd>
+        </div>
+        <div class="spec">
+          <dt>Accuracy</dt>
+          <dd class="big">Real size on disk</dd>
+          <dd>Accounts for transparent APFS compression and sparse files. Hard links are counted once, symlinks are never followed, and loops are impossible.</dd>
+        </div>
+        <div class="spec">
+          <dt>Startup volume</dt>
+          <dd class="big">Every byte counted exactly once</dd>
+          <dd>The scanner understands APFS firmlinks between the sealed system snapshot and the Data volume, so <code>/Users</code> never shows up twice.</dd>
+        </div>
+        <div class="spec">
+          <dt>Memory</dt>
+          <dd class="big">≈100 bytes per file</dd>
+          <dd>Plus the length of its name. Grouping small files cuts the node count several times over while keeping totals exact.</dd>
+        </div>
+        <div class="spec">
+          <dt>Rendering</dt>
+          <dd class="big">Scales with what’s visible, not with file count</dd>
+          <dd>Sunburst skips segments smaller than 0.35°, and lists are lazy. Progress updates 8 times per second.</dd>
+        </div>
+        <div class="spec">
+          <dt>Control</dt>
+          <dd class="big">Pause, resume, cancel</dd>
+          <dd>At any moment. A cancelled scan keeps its partial result, and you can keep working with it.</dd>
+        </div>
+      </dl>
+    </div>
+  </section>
+
+  <!-- ============ OPEN SOURCE ============ -->
+  <section class="section" id="source">
+    <div class="wrap oss">
+      <div>
+        <div class="section-head">
+          <h2>Open source. See for yourself.</h2>
+          <p>An app you grant Full Disk Access shouldn’t be a black box. All of the code is on GitHub under the MIT license, and every module is tested against a real temporary file system.</p>
+        </div>
+        <ul class="tests" aria-label="Test suites">
+          <li>Scanner</li><li>File analysis</li><li>Visualization</li><li>Duplicates</li><li>Cleanup</li><li>Cache</li><li>Integration</li>
+        </ul>
+        <div class="oss-ctas">
+          <a class="btn btn-ghost" href="https://github.com/lex1142/Marlia-Disk-Analyzer"><svg><use href="#i-github"/></svg>View repository</a>
+        </div>
+      </div>
+
+      <div class="term" role="group" aria-label="Build from source">
+        <div class="term-bar">
+          <div class="traffic" aria-hidden="true"><i></i><i></i><i></i></div>
+          <span class="title">Build without Xcode</span>
+          <button class="copy" type="button" id="copyBtn">Copy</button>
+        </div>
+<pre id="termCode"><span class="c"># Only Command Line Tools required</span>
+<span class="p">$ </span>xcode-select --install
+<span class="p">$ </span>git clone https://github.com/lex1142/Marlia-Disk-Analyzer.git
+<span class="p">$ </span>cd Marlia-Disk-Analyzer
+<span class="p">$ </span>OPEN=1 bash scripts/build-app.sh
+<span class="o">✓ build/Marlia Disk Analyzer.app</span>
+
+<span class="c"># Tests</span>
+<span class="p">$ </span>cd MarliaDiskAnalyzerKit &amp;&amp; swift test</pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ FAQ ============ -->
+  <section class="section" id="faq">
+    <div class="wrap">
+      <div class="section-head">
+        <h2>Questions</h2>
+      </div>
+      <div class="faq">
+        <details>
+          <summary>Why does the app need Full Disk Access?<span class="pm" aria-hidden="true"></span></summary>
+          <div class="ans">
+            <p>Without it, macOS hides some folders from every app — Mail, Messages and other apps’ data, for example — and the disk map would be incomplete. Marlia Disk Analyzer detects whether access is granted and shows a button that takes you to System Settings → Privacy &amp; Security → Full Disk Access.</p>
+            <p>You can analyze individual folders without Full Disk Access.</p>
+          </div>
+        </details>
+        <details>
+          <summary>Could it delete something important?<span class="pm" aria-hidden="true"></span></summary>
+          <div class="ans">
+            <p>System files, keychains, Mail, Photos, iCloud Drive, preferences and the top-level folders of your home directory are protected in code. Everything else goes to the Trash only after you confirm it, and can be put back.</p>
+          </div>
+        </details>
+        <details>
+          <summary>Why isn’t it on the Mac App Store?<span class="pm" aria-hidden="true"></span></summary>
+          <div class="ans">
+            <p>Mac App Store apps must run in the App Sandbox, and the sandbox doesn’t allow walking the file system — even with Full Disk Access. That’s why Marlia Disk Analyzer is distributed directly.</p>
+          </div>
+        </details>
+        <details>
+          <summary>macOS says it can’t verify the developer. What should I do?<span class="pm" aria-hidden="true"></span></summary>
+          <div class="ans">
+            <p>The app isn’t notarized by Apple yet, so macOS blocks it on first launch. Try to open it once, then go to System Settings → Privacy &amp; Security, scroll down and click Open Anyway. On macOS 14 you can also Control-click the app in Finder and choose Open.</p>
+            <p>If you want full certainty, build the app from source — it’s a single command.</p>
+          </div>
+        </details>
+        <details>
+          <summary>I deleted a copy of a file but got no space back. Why?<span class="pm" aria-hidden="true"></span></summary>
+          <div class="ans">
+            <p>It was most likely an APFS clone: when you copy in Finder, macOS doesn’t duplicate the data but shares blocks between the copies. Each copy looks full-size, yet the space is freed only once all of them are deleted. macOS has no public API to detect this in advance.</p>
+          </div>
+        </details>
+        <details>
+          <summary>How much does it cost?<span class="pm" aria-hidden="true"></span></summary>
+          <div class="ans">
+            <p>Nothing. Marlia Disk Analyzer is free and released under the MIT license: you can use, modify and redistribute it.</p>
+          </div>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ FINAL CTA ============ -->
+  <section class="final">
+    <div class="wrap">
+      <img src="assets/icon-512.png" alt="" width="120" height="120">
+      <h2>See what’s filling your Mac.</h2>
+      <p>Your first scan takes seconds. Nothing gets deleted until you decide.</p>
+      <div class="hero-ctas">
+        <a class="btn btn-primary" href="https://github.com/lex1142/Marlia-Disk-Analyzer/releases/latest">
+          <svg><use href="#i-apple"/></svg>Download for Mac
+        </a>
+        <a class="btn btn-ghost" href="https://github.com/lex1142/Marlia-Disk-Analyzer">
+          <svg><use href="#i-github"/></svg>Source code
+        </a>
+      </div>
+      <small>Requires macOS 14 Sonoma or later</small>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <div class="wrap">
+    <span class="brand"><img src="assets/favicon.png" alt="" width="22" height="22">Marlia Disk Analyzer</span>
+    <span>MIT License</span>
+    <nav aria-label="Links">
+      <a href="https://github.com/lex1142/Marlia-Disk-Analyzer">GitHub</a>
+      <a href="https://github.com/lex1142/Marlia-Disk-Analyzer/releases">Releases</a>
+      <a href="https://github.com/lex1142/Marlia-Disk-Analyzer/issues">Report an issue</a>
+    </nav>
+  </div>
+</footer>
+
+<script src="app.js" defer></script>
+</body>
+</html>
