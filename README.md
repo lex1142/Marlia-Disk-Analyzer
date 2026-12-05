@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <a href="../../actions/workflows/ci.yml"><img src="../../actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://github.com/lex1142/Marlia-Disk-Analyzer/actions/workflows/ci.yml"><img src="https://github.com/lex1142/Marlia-Disk-Analyzer/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <img src="https://img.shields.io/badge/macOS-14%2B-blue" alt="macOS 14+">
   <img src="https://img.shields.io/badge/Swift-6-orange" alt="Swift 6">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="MIT License"></a>
@@ -46,7 +46,9 @@ cd <repository folder>
 OPEN=1 bash scripts/build-app.sh  # → build/Marlia Disk Analyzer.app
 ```
 
-The script builds the Swift package, wraps the executable into an `.app` bundle with its icon and `Info.plist`, and signs it ad hoc with the Hardened Runtime. Options: `CONFIG=debug`, `USE_CLT=1` (force Command Line Tools), `OPEN=1` (launch after building).
+The script builds the Swift package, wraps the executable into an `.app` bundle with its icon and `Info.plist`, and signs it ad hoc with the Hardened Runtime. Options: `CONFIG=debug`, `USE_CLT=1` (force Command Line Tools), `OPEN=1` (launch after building), `UNIVERSAL=1` (universal binary for Apple silicon and Intel), `VERSION=1.1.0` and `BUILD_NUMBER=42` (override the version in `Info.plist`).
+
+`bash scripts/package-release.sh` then packages the built app into `build/release/`: a DMG with an Applications shortcut, a zip and `SHA256SUMS.txt`.
 
 ### With Xcode
 
@@ -64,6 +66,19 @@ The Xcode project is generated from `project.yml` and is not committed.
 cd MarliaDiskAnalyzerKit
 swift test
 ```
+
+### Releases
+
+Releases are built by GitHub Actions. To publish one, push a version tag from `main`:
+
+```bash
+git tag v1.1.0
+git push origin v1.1.0
+```
+
+The [Release workflow](.github/workflows/release.yml) runs the tests, builds a universal app with the version taken from the tag, and publishes a GitHub release with the DMG, the zip and checksums. The install notes come from [`.github/release-notes.md`](.github/release-notes.md), followed by an automatically generated list of changes. Running the workflow manually from the Actions tab is a dry run: it uploads the files as an artifact without creating a release.
+
+The [CI workflow](.github/workflows/ci.yml) runs the same tests and build for every push to `main` and every pull request, and keeps the DMG as a downloadable artifact for 14 days.
 
 ## Permissions
 
@@ -101,7 +116,9 @@ The project is a Swift package of independent modules, with a thin app target on
 ```
 .
 ├── App/                          App entry point, Info.plist, entitlements, icon
+├── .github/workflows/            CI (tests, build) and Release (tag → GitHub release)
 ├── scripts/build-app.sh          Builds the .app without Xcode
+├── scripts/package-release.sh    Packages the app into a DMG and a zip
 ├── project.yml                   XcodeGen project definition
 └── MarliaDiskAnalyzerKit/
     ├── Sources/

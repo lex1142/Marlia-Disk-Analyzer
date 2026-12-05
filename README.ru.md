@@ -32,10 +32,25 @@ cd "Marlia Disk Analyzer"
 bash scripts/build-app.sh                      # → build/Marlia Disk Analyzer.app
 OPEN=1 bash scripts/build-app.sh               # собрать и запустить
 USE_CLT=1 bash scripts/build-app.sh            # принудительно CLT, если Xcode установлен, но сломан
+UNIVERSAL=1 bash scripts/build-app.sh          # универсальный бинарник: Apple silicon + Intel
+bash scripts/package-release.sh                # → build/release/: DMG, zip, SHA256SUMS.txt
 cd MarliaDiskAnalyzerKit && swift test         # тесты
 ```
 
-Скрипт собирает пакет через `swift build`, упаковывает исполняемый файл в `.app` с `Info.plist` и подписывает его ad-hoc с Hardened Runtime и entitlements проекта.
+Скрипт собирает пакет через `swift build`, упаковывает исполняемый файл в `.app` с `Info.plist` и подписывает его ad-hoc с Hardened Runtime и entitlements проекта. Версию в `Info.plist` можно переопределить: `VERSION=1.1.0 BUILD_NUMBER=42`.
+
+### Релизы
+
+Релизы собирает GitHub Actions. Чтобы выпустить новую версию, отправьте тег из `main`:
+
+```bash
+git tag v1.1.0
+git push origin v1.1.0
+```
+
+Workflow [Release](.github/workflows/release.yml) прогоняет тесты, собирает универсальное приложение с версией из тега и публикует релиз на GitHub с DMG, zip и контрольными суммами. Текст об установке берётся из [`.github/release-notes.md`](.github/release-notes.md), ниже добавляется автоматический список изменений. Ручной запуск workflow на вкладке Actions — пробный: файлы сохраняются как артефакт, релиз не создаётся.
+
+Workflow [CI](.github/workflows/ci.yml) делает те же тесты и сборку на каждый push в `main` и каждый pull request; DMG доступен как артефакт 14 дней.
 
 Для полного анализа загрузочного диска дайте приложению **Full Disk Access**: «Системные настройки → Конфиденциальность и безопасность → Полный доступ к диску». Приложение само определяет, есть ли доступ, и показывает баннер с кнопкой перехода в настройки.
 
@@ -43,8 +58,9 @@ cd MarliaDiskAnalyzerKit && swift test         # тесты
 
 ```
 Marlia Disk Analyzer/
-├── .github/workflows/ci.yml    CI: сборка, тесты, .app-артефакт
+├── .github/workflows/          CI (тесты, сборка, DMG-артефакт) и Release (тег → релиз)
 ├── scripts/build-app.sh        Сборка .app без Xcode
+├── scripts/package-release.sh  Упаковка в DMG и zip
 ├── project.yml                 XcodeGen: .app-таргет, Hardened Runtime, entitlements
 ├── App/                        @main, Info.plist, entitlements, иконка (Assets.xcassets, AppIcon.icns)
 └── MarliaDiskAnalyzerKit/      Swift Package — вся логика и UI
