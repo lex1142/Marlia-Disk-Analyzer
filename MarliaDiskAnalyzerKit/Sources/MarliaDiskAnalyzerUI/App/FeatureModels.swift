@@ -141,6 +141,8 @@ final class CleanupModel {
     var isScanning = false
     var result = CleanupScanResult()
     var hasResult = false
+    /// Когда закончился последний анализ — показывается в заголовке, чтобы повторный анализ был заметен.
+    var analyzedAt: Date?
     var selection: Set<String> = []
     @ObservationIgnored private var task: Task<Void, Never>?
 
@@ -153,6 +155,7 @@ final class CleanupModel {
         isScanning = false
         result = CleanupScanResult()
         hasResult = false
+        analyzedAt = nil
         selection = []
     }
 
@@ -168,10 +171,13 @@ final class CleanupModel {
                 await scanner.scan(options: options, largeFiles: largeFiles, duplicateGroups: duplicates)
             }.value
             guard !Task.isCancelled else { return }
+            // Выбор сохраняется для элементов, которые нашлись снова.
+            let foundIDs = Set(found.candidates.values.joined().map(\.id))
             result = found
             hasResult = true
+            analyzedAt = Date()
             isScanning = false
-            selection = []
+            selection.formIntersection(foundIDs)
         }
     }
 

@@ -4,7 +4,8 @@ import SwiftUI
 
 /// Обязательный экран подтверждения перед любым удалением.
 ///
-/// Показывает полный путь и размер каждого элемента, позволяет открыть его в Finder,
+/// Показывает полный путь и размер каждого элемента, позволяет открыть его в Finder
+/// и снять отметку с тех, что удалять не нужно,
 /// отдельно предупреждает о безвозвратном удалении из Корзины и об элементах,
 /// которые политика безопасности не разрешит удалить.
 struct DeletionReviewSheet: View {
@@ -14,27 +15,36 @@ struct DeletionReviewSheet: View {
     let candidates: [CleanupCandidate]
     @ViewState private var allowed: [CleanupCandidate] = []
     @ViewState private var denied: [CleanupFailure] = []
+    /// Отмеченные для удаления элементы (по `id`). Изначально — все разрешённые.
+    @ViewState private var included: Set<String> = []
     @ViewState private var acknowledgedPermanent = false
 
+    private var trashItems: [CleanupCandidate] { allowed.filter { !$0.category.requiresPermanentDeletion } }
     private var permanentItems: [CleanupCandidate] { allowed.filter(\.category.requiresPermanentDeletion) }
-    private var totalBytes: UInt64 { allowed.reduce(0) { $0 &+ $1.allocatedSize } }
+    private var chosen: [CleanupCandidate] { allowed.filter { included.contains($0.id) } }
+    private var chosenPermanent: [CleanupCandidate] { permanentItems.filter { included.contains($0.id) } }
+    private var totalBytes: UInt64 { chosen.reduce(0) { $0 &+ $1.allocatedSize } }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             header.padding(20)
             Divider()
             List {
-                if !allowed.isEmpty {
-                    Section("Will Be Moved to Trash") {
-                        ForEach(allowed.filter { !$0.category.requiresPermanentDeletion }) { row($0) }
+                if !trashItems.isEmpty {
+                    Section {
+                        ForEach(trashItems) { row($0) }
+                    } header: {
+                        sectionHeader(for: trashItems) { Text("Will Be Moved to Trash") }
                     }
                 }
                 if !permanentItems.isEmpty {
                     Section {
                         ForEach(permanentItems) { row($0) }
                     } header: {
-                        Label("Will Be Deleted Permanently (already in Trash)", systemImage: "exclamationmark.triangle.fill")
-                            .foregroundStyle(.red)
+                        sectionHeader(for: permanentItems) {
+                            Label("Will Be Deleted Permanently (already in Trash)", systemImage: "exclamationmark.triangle.fill")
+                                .foregroundStyle(.red)
+                        }
                     }
                 }
                 if !denied.isEmpty {
@@ -57,6 +67,7 @@ struct DeletionReviewSheet: View {
             let result = model.dependencies.cleanupService.preflight(candidates)
             allowed = result.allowed
             denied = result.denied
+            included = Set(result.allowed.map(\.id))
         }
     }
 
@@ -68,15 +79,47 @@ struct DeletionReviewSheet: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text("Review Items to Remove")
                     .font(.title2.weight(.semibold))
-                Text("\(allowed.count) items, \(ByteFormat.string(totalBytes)). Items are moved to the Trash; the space is freed when you empty it. System files and other users' data are never removed.")
+                Text("\(chosen.count) of \(allowed.count) items, \(ByteFormat.string(totalBytes)). Items are moved to the Trash; the space is freed when you empty it. System files and other users' data are never removed.")
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
     }
 
+    /// Заголовок секции с чекбоксом «выбрать все / снять все».
+    private func sectionHeader<Title: View>(for items: [CleanupCandidate], @ViewBuilder title: () -> Title) -> some View {
+        let ids = Set(items.map(\.id))
+        let selectedCount = ids.intersection(included).count
+        return HStack(spacing: 8) {
+            Toggle("", isOn: Binding(
+                get: { selectedCount == ids.count },
+                set: { isOn in
+                    if isOn { included.formUnion(ids) } else { included.subtract(ids) }
+                }
+            ))
+            .toggleStyle(.checkbox)
+            .labelsHidden()
+            title()
+            Spacer()
+            Text("\(selectedCount) of \(ids.count)")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .monospacedDigit()
+        }
+    }
+
     private func row(_ candidate: CleanupCandidate) -> some View {
-        HStack(spacing: 10) {
+        let isIncluded = included.contains(candidate.id)
+        return HStack(spacing: 10) {
+            Toggle("", isOn: Binding(
+                get: { included.contains(candidate.id) },
+                set: { isOn in
+                    if isOn { included.insert(candidate.id) } else { included.remove(candidate.id) }
+                }
+            ))
+            .toggleStyle(.checkbox)
+            .labelsHidden()
+
             Image(systemName: candidate.isDirectory ? "folder.fill" : "doc.fill")
                 .foregroundStyle(.secondary)
             VStack(alignment: .leading, spacing: 2) {
@@ -100,28 +143,31 @@ struct DeletionReviewSheet: View {
             .help("Show in Finder")
         }
         .padding(.vertical, 2)
+        .opacity(isIncluded ? 1 : 0.5)
+        .contentShape(Rectangle())
     }
 
     private var footer: some View {
         HStack {
-            if !permanentItems.isEmpty {
-                Toggle("I understand that \(permanentItems.count) items in the Trash will be deleted permanently", isOn: $acknowledgedPermanent)
+            if !chosenPermanent.isEmpty {
+                Toggle("I understand that \(chosenPermanent.count) items in the Trash will be deleted permanently", isOn: $acknowledgedPermanent)
                     .toggleStyle(.checkbox)
             }
             Spacer()
             Button("Cancel", role: .cancel) { dismiss() }
                 .keyboardShortcut(.cancelAction)
             Button(role: .destructive) {
-                let confirmation = CleanupConfirmation(candidates: allowed, allowsPermanentDeletion: acknowledgedPermanent)
-                model.performDeletion(allowed, confirmation: confirmation)
+                let selected = chosen
+                let confirmation = CleanupConfirmation(candidates: selected, allowsPermanentDeletion: acknowledgedPermanent)
+                model.performDeletion(selected, confirmation: confirmation)
                 dismiss()
             } label: {
-                Text(permanentItems.isEmpty ? "Move to Trash" : "Delete")
+                Text(chosenPermanent.isEmpty ? "Move to Trash" : "Delete")
                     .frame(minWidth: 110)
             }
             .buttonStyle(.borderedProminent)
             .tint(.red)
-            .disabled(allowed.isEmpty || (!permanentItems.isEmpty && !acknowledgedPermanent))
+            .disabled(chosen.isEmpty || (!chosenPermanent.isEmpty && !acknowledgedPermanent))
         }
     }
 }

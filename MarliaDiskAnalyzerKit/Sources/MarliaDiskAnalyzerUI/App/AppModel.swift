@@ -282,7 +282,22 @@ final class AppModel {
         mapFocus = newSnapshot.tree.root
         inspectedNode = nil
         duplicates.reset()
-        cleanup.reset()
+        // Если анализ очистки уже был, пересчитываем его по новому сканированию,
+        // а не сбрасываем раздел в пустое состояние.
+        if cleanup.hasResult || cleanup.isScanning {
+            analyzeCleanup()
+        } else {
+            cleanup.reset()
+        }
+    }
+
+    /// Запускает поиск кандидатов на очистку по текущему сканированию и результатам поиска дубликатов.
+    func analyzeCleanup() {
+        cleanup.scan(
+            index: snapshot?.index,
+            duplicates: duplicates.cleanupSources,
+            options: Preferences.current.cleanupOptions
+        )
     }
 
     func rescan() {
