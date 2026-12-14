@@ -40,6 +40,12 @@ struct CleanupView: View {
                      : "Uses your latest scan and duplicate search.")
                     .font(.callout)
                     .foregroundStyle(.secondary)
+                if let analyzedAt = cleanup.analyzedAt, !cleanup.isScanning {
+                    Text("Last analyzed at \(analyzedAt.formatted(date: .omitted, time: .standard))")
+                        .font(.caption)
+                        .foregroundStyle(.tertiary)
+                        .monospacedDigit()
+                }
             }
             Spacer()
             Button(cleanup.hasResult ? "Analyze Again" : "Analyze", systemImage: "wand.and.stars", action: analyze)
@@ -107,12 +113,7 @@ struct CleanupView: View {
     }
 
     private func analyze() {
-        expanded = []
-        cleanup.scan(
-            index: model.snapshot?.index,
-            duplicates: model.duplicates.cleanupSources,
-            options: Preferences.current.cleanupOptions
-        )
+        model.analyzeCleanup()
     }
 }
 
